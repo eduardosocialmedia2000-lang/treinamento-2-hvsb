@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Treinamento 2 — Confirmação Ativa e Redução de No-Show | HVSB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #1a3a5c;
+  --accent:  #2e75b6;
+  --danger:  #c0392b;
+  --warning: #e67e22;
+  --success: #27ae60;
+  --bg:      #f2f5f8;
+  --white:   #ffffff;
+  --text:    #1e293b;
+  --muted:   #64748b;
+  --border:  #dde3eb;
+  --sidebar-w: 260px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+/* ── PROGRESS BAR ── */
+#read-progress {
+  position: fixed; top: 0; left: 0; width: 0%; height: 4px;
+  background: linear-gradient(90deg, var(--accent), #5ea8e0);
+  z-index: 1000; transition: width 0.1s linear;
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  position: fixed; top: 0; left: 0;
+  width: var(--sidebar-w); height: 100vh;
+  background: var(--primary);
+  display: flex; flex-direction: column;
+  z-index: 200; overflow-y: auto;
+  transition: transform 0.3s ease;
+}
+
+.sidebar-logo {
+  padding: 1.5rem 1.5rem 1rem;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.sidebar-logo .hospital {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1rem; color: #fff; line-height: 1.3;
+}
+.sidebar-logo .sigma {
+  font-size: 0.7rem; color: rgba(255,255,255,0.5);
+  text-transform: uppercase; letter-spacing: 0.1em; margin-top: 0.3rem;
+}
+
+.nav-links {
+  list-style: none; padding: 1rem 0; flex: 1;
+}
+.nav-links li a {
+  display: flex; align-items: flex-start; gap: 0.6rem;
+  padding: 0.6rem 1.5rem;
+  color: rgba(255,255,255,0.65); text-decoration: none;
+  font-size: 0.82rem; font-weight: 500; line-height: 1.4;
+  transition: all 0.2s; border-left: 3px solid transparent;
+}
+.nav-links li a:hover,
+.nav-links li a.active {
+  color: #fff; background: rgba(255,255,255,0.08);
+  border-left-color: #5ea8e0;
+}
+.nav-links li a .nav-num {
+  font-size: 0.7rem; color: rgba(255,255,255,0.35);
+  min-width: 18px; padding-top: 0.1rem; font-weight: 400;
+}
+
+.sidebar-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid rgba(255,255,255,0.1);
+  font-size: 0.7rem; color: rgba(255,255,255,0.35);
+  line-height: 1.6;
+}
+
+/* ── HAMBURGER ── */
+.ham-btn {
+  display: none; position: fixed; top: 1rem; left: 1rem;
+  z-index: 300; background: var(--primary); border: none;
+  width: 44px; height: 44px; border-radius: 8px;
+  flex-direction: column; align-items: center; justify-content: center;
+  gap: 5px; cursor: pointer;
+}
+.ham-btn span { display: block; width: 22px; height: 2px; background: #fff; border-radius: 2px; transition: all 0.3s; }
+.ham-btn.open span:nth-child(1) { transform: rotate(45deg) translate(5px,5px); }
+.ham-btn.open span:nth-child(2) { opacity: 0; }
+.ham-btn.open span:nth-child(3) { transform: rotate(-45deg) translate(5px,-5px); }
+
+.overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.5); z-index: 150;
+}
+.overlay.open { display: block; }
+
+/* ── MAIN ── */
+main {
+  margin-left: var(--sidebar-w);
+  min-height: 100vh;
+}
+
+/* ── SECTIONS ── */
+section {
+  padding: 5rem 4rem;
+  border-bottom: 1px solid var(--border);
+  opacity: 0; transform: translateY(24px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+section.visible { opacity: 1; transform: none; }
+
+/* ── HERO ── */
+.hero {
+  background: linear-gradient(135deg, var(--primary) 0%, #274d7a 60%, #1a3a5c 100%);
+  color: #fff; min-height: 88vh;
+  display: flex; flex-direction: column;
+  justify-content: center; opacity: 1 !important; transform: none !important;
+  position: relative; overflow: hidden;
+}
+.hero::before {
+  content: ''; position: absolute; top: -100px; right: -100px;
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(94,168,224,0.15) 0%, transparent 70%);
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+  padding: 0.4rem 1rem; border-radius: 100px;
+  font-size: 0.78rem; font-weight: 600; letter-spacing: 0.05em;
+  color: #b8d8f0; margin-bottom: 1.5rem; width: fit-content;
+}
+.hero h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(2.2rem, 5vw, 3.5rem);
+  line-height: 1.15; margin-bottom: 1.2rem; font-weight: 400;
+  color: #fff; max-width: 700px;
+}
+.hero h1 em { font-style: italic; color: #7ec8f0; }
+.hero p {
+  font-size: 1.1rem; color: rgba(255,255,255,0.75);
+  max-width: 560px; margin-bottom: 2.5rem; line-height: 1.7;
+}
+
+/* Trilha indicator */
+.trail-indicator {
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.trail-label {
+  font-size: 0.78rem; color: rgba(255,255,255,0.5);
+  font-weight: 500; margin-right: 0.3rem;
+}
+.trail-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+}
+.trail-dot.done { background: rgba(255,255,255,0.4); }
+.trail-dot.current {
+  background: #5ea8e0; width: 28px; border-radius: 6px;
+  position: relative;
+}
+.trail-dot.current::after {
+  content: '2'; position: absolute;
+  top: 50%; left: 50%; transform: translate(-50%,-50%);
+  font-size: 0.6rem; font-weight: 700; color: var(--primary);
+}
+
+/* ── TYPOGRAPHY ── */
+h2 {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(1.7rem, 3.5vw, 2.4rem);
+  color: var(--primary); margin-bottom: 1rem; line-height: 1.2; font-weight: 400;
+}
+h3 {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 1.05rem; font-weight: 700;
+  color: var(--primary); margin-bottom: 0.5rem;
+}
+p { margin-bottom: 1rem; color: var(--text); }
+.section-lead { font-size: 1.05rem; color: var(--muted); max-width: 700px; margin-bottom: 2rem; }
+
+.section-tag {
+  display: inline-block; padding: 0.25rem 0.75rem;
+  background: rgba(46,117,182,0.1); color: var(--accent);
+  border-radius: 4px; font-size: 0.72rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.8rem;
+}
+
+/* ── FLUXO VISUAL ── */
+.flow {
+  display: flex; align-items: center; gap: 0; flex-wrap: wrap;
+  margin: 2rem 0;
+}
+.flow-step {
+  background: var(--white); border: 2px solid var(--border);
+  border-radius: 10px; padding: 1rem 1.3rem;
+  text-align: center; min-width: 130px; flex: 1;
+}
+.flow-step .fs-icon { font-size: 1.8rem; margin-bottom: 0.3rem; }
+.flow-step .fs-label { font-size: 0.82rem; font-weight: 600; color: var(--text); }
+.flow-arrow {
+  font-size: 1.5rem; color: var(--muted); padding: 0 0.3rem; flex-shrink: 0;
+}
+.flow-step.mystery {
+  border-color: var(--danger); border-style: dashed;
+  background: rgba(192,57,43,0.05);
+}
+.flow-step.mystery .fs-label { color: var(--danger); }
+
+/* ── PREJUÍZO BOX ── */
+.prejuizo-box {
+  background: linear-gradient(135deg, #7b1d1d 0%, #a93226 100%);
+  border-radius: 16px; padding: 2.5rem; color: #fff;
+  margin: 2rem 0; max-width: 640px;
+  box-shadow: 0 8px 32px rgba(192,57,43,0.3);
+}
+.prejuizo-box h3 {
+  color: #ffcccc; font-size: 0.8rem; text-transform: uppercase;
+  letter-spacing: 0.12em; margin-bottom: 1.5rem; font-family: 'DM Sans', sans-serif;
+}
+.prejuizo-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.6rem 0; border-bottom: 1px solid rgba(255,255,255,0.1);
+  font-size: 0.95rem;
+}
+.prejuizo-row:last-of-type { border-bottom: none; }
+.prejuizo-row .lbl { color: rgba(255,255,255,0.7); }
+.prejuizo-row .val { font-weight: 700; font-size: 1.1rem; }
+.prejuizo-total {
+  margin-top: 1.5rem; padding-top: 1.5rem;
+  border-top: 2px solid rgba(255,255,255,0.2);
+  text-align: center;
+}
+.prejuizo-total .big {
+  font-family: 'DM Serif Display', serif;
+  font-size: 3rem; color: #fff; line-height: 1;
+}
+.prejuizo-total .sub { font-size: 0.85rem; color: rgba(255,255,255,0.6); margin-top: 0.3rem; }
+
+/* ── NO-SHOW CARDS ── */
+.noshow-grid {
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; margin-top: 2rem;
+}
+.noshow-card {
+  background: var(--white); border-radius: 12px; padding: 2rem;
+  border-top: 4px solid var(--border); box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+.noshow-card.red { border-top-color: var(--danger); }
+.noshow-card.yellow { border-top-color: var(--warning); }
+.noshow-card.green { border-top-color: var(--success); }
+.noshow-icon { font-size: 2rem; margin-bottom: 0.8rem; }
+.noshow-card h3 { font-size: 1rem; margin-bottom: 0.5rem; }
+.noshow-card p { font-size: 0.9rem; color: var(--muted); margin-bottom: 0.8rem; }
+.noshow-solution {
+  font-size: 0.82rem; font-weight: 600; padding: 0.4rem 0.8rem;
+  border-radius: 6px; display: inline-block;
+}
+.noshow-card.red   .noshow-solution { background: rgba(192,57,43,0.08); color: var(--danger); }
+.noshow-card.yellow .noshow-solution { background: rgba(230,126,34,0.08); color: var(--warning); }
+.noshow-card.green  .noshow-solution { background: rgba(39,174,96,0.08); color: var(--success); }
+
+/* ── TIMELINE ── */
+.timeline {
+  position: relative; margin: 2.5rem 0;
+}
+.timeline::before {
+  content: ''; position: absolute;
+  left: 28px; top: 30px; bottom: 30px;
+  width: 2px; background: var(--border);
+}
+.tl-item {
+  display: flex; gap: 1.5rem; margin-bottom: 2rem;
+  align-items: flex-start;
+}
+.tl-dot {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: var(--white); border: 3px solid var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-family: 'DM Serif Display', serif;
+  font-size: 0.85rem; color: var(--accent); font-weight: 700;
+  text-align: center; line-height: 1.2; z-index: 1; position: relative;
+  box-shadow: 0 2px 8px rgba(46,117,182,0.2);
+}
+.tl-body {
+  background: var(--white); border-radius: 12px; padding: 1.5rem;
+  flex: 1; border: 1px solid var(--border);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+.tl-body .tl-time {
+  font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.1em; color: var(--accent); margin-bottom: 0.4rem;
+}
+.tl-body h3 { font-size: 1.05rem; margin-bottom: 0.5rem; }
+.tl-body .tl-goal { font-size: 0.88rem; margin-bottom: 0.3rem; }
+.tl-body .tl-goal strong { color: var(--primary); }
+.tl-body .tl-canal {
+  font-size: 0.78rem; color: var(--muted); font-weight: 500;
+  background: var(--bg); padding: 0.2rem 0.6rem; border-radius: 4px;
+  display: inline-block; margin-top: 0.4rem;
+}
+
+/* ── CHAT BUBBLES ── */
+.script-block {
+  background: var(--white); border-radius: 12px; padding: 2rem;
+  border: 1px solid var(--border); margin-bottom: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+.script-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 0.3rem; flex-wrap: wrap; gap: 0.5rem;
+}
+.script-header h3 { margin: 0; font-size: 1rem; }
+.script-tag {
+  font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.08em; padding: 0.2rem 0.6rem;
+  background: rgba(46,117,182,0.1); color: var(--accent); border-radius: 4px;
+}
+.script-momento {
+  font-size: 0.8rem; color: var(--muted); margin-bottom: 1.2rem;
+}
+.chat {
+  display: flex; flex-direction: column; gap: 0.7rem; margin-bottom: 1.2rem;
+}
+.bubble {
+  max-width: 80%; padding: 0.75rem 1rem; border-radius: 14px;
+  font-size: 0.92rem; line-height: 1.55;
+}
+.bubble.hospital {
+  align-self: flex-end; background: var(--accent); color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.bubble.tutor {
+  align-self: flex-start; background: #e8edf2; color: var(--text);
+  border-bottom-left-radius: 4px;
+}
+.bubble-label {
+  font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.08em; margin-bottom: 0.25rem; color: var(--muted);
+}
+.bubble-label.right { text-align: right; }
+.why-box {
+  background: rgba(46,117,182,0.06); border-left: 3px solid var(--accent);
+  padding: 0.8rem 1rem; border-radius: 0 8px 8px 0;
+  font-size: 0.85rem; color: var(--text);
+}
+.why-box strong { color: var(--accent); }
+
+/* ── TABELA ── */
+.table-wrapper { overflow-x: auto; margin: 1.5rem 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+thead tr { background: var(--primary); }
+thead th { color: #fff; padding: 0.8rem 1rem; text-align: left; font-weight: 600; font-size: 0.82rem; }
+tbody tr { border-bottom: 1px solid var(--border); }
+tbody tr:last-child { border-bottom: none; }
+tbody td { padding: 0.8rem 1rem; }
+tbody tr:nth-child(even) { background: rgba(46,117,182,0.03); }
+.td-danger { color: var(--danger); font-weight: 700; }
+.td-warning { color: var(--warning); font-weight: 700; }
+
+/* ── POLÍTICA CARDS ── */
+.policy-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 1.5rem; margin: 2rem 0; }
+.policy-card { background: var(--white); border-radius: 12px; padding: 1.8rem; border: 1px solid var(--border); }
+.policy-card h3 { color: var(--primary); margin-bottom: 0.8rem; }
+.policy-card p { font-size: 0.9rem; color: var(--muted); }
+.policy-card .policy-note {
+  margin-top: 1rem; padding: 0.7rem 1rem;
+  background: rgba(230,126,34,0.08); border-left: 3px solid var(--warning);
+  border-radius: 0 6px 6px 0; font-size: 0.85rem;
+}
+
+/* ── LISTA DE ESPERA ── */
+.steps-list { list-style: none; margin: 1.5rem 0; }
+.steps-list li {
+  display: flex; gap: 1rem; align-items: flex-start;
+  padding: 1rem 0; border-bottom: 1px solid var(--border);
+}
+.steps-list li:last-child { border-bottom: none; }
+.step-num {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--accent); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 0.85rem; flex-shrink: 0; margin-top: 0.1rem;
+}
+.step-text { font-size: 0.95rem; line-height: 1.6; }
+
+/* ── ERROS ── */
+.erros-list { display: flex; flex-direction: column; gap: 1rem; margin: 1.5rem 0; }
+.erro-item { background: var(--white); border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.erro-row { display: flex; gap: 1rem; padding: 1rem 1.2rem; align-items: flex-start; }
+.erro-row.bad { background: rgba(192,57,43,0.04); border-bottom: 1px solid var(--border); }
+.erro-row.good { background: rgba(39,174,96,0.04); }
+.erro-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 0.1rem; }
+.erro-text { font-size: 0.9rem; line-height: 1.5; }
+.erro-text strong { display: block; margin-bottom: 0.1rem; }
+.erro-row.bad .erro-text strong { color: var(--danger); }
+.erro-row.good .erro-text strong { color: var(--success); }
+
+/* ── MÉTRICAS ── */
+.metrics-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 1.5rem; margin: 2rem 0; }
+.metric-card { background: var(--white); border-radius: 12px; padding: 1.8rem; border: 1px solid var(--border); border-top: 4px solid var(--accent); }
+.metric-card .meta-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; color: var(--muted); margin-bottom: 0.5rem; }
+.metric-card h3 { font-size: 1.05rem; margin-bottom: 1rem; color: var(--primary); }
+.metric-badge {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  background: rgba(39,174,96,0.1); color: var(--success);
+  padding: 0.3rem 0.7rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700;
+  margin-bottom: 0.8rem;
+}
+.metric-card p { font-size: 0.88rem; color: var(--muted); margin: 0; }
+
+/* ── CHECKLIST ── */
+.checklist-block { margin: 1.5rem 0; }
+.checklist-title {
+  font-size: 0.9rem; font-weight: 700; color: var(--primary);
+  margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.5rem;
+}
+.checklist-item {
+  display: flex; align-items: flex-start; gap: 0.75rem;
+  padding: 0.65rem 0; border-bottom: 1px solid var(--border);
+  cursor: pointer; transition: background 0.15s;
+}
+.checklist-item:last-child { border-bottom: none; }
+.checklist-item input[type=checkbox] {
+  width: 18px; height: 18px; accent-color: var(--accent);
+  flex-shrink: 0; margin-top: 2px; cursor: pointer;
+}
+.checklist-item label {
+  font-size: 0.92rem; color: var(--text); cursor: pointer; line-height: 1.5;
+}
+.checklist-item.checked label {
+  text-decoration: line-through; color: var(--muted);
+}
+
+.reset-btn {
+  margin-top: 1.5rem; padding: 0.5rem 1.2rem;
+  background: transparent; border: 1px solid var(--border);
+  border-radius: 6px; font-family: 'DM Sans', sans-serif;
+  font-size: 0.82rem; color: var(--muted); cursor: pointer;
+  transition: all 0.2s;
+}
+.reset-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+/* ── MENSAGEM FINAL ── */
+.final-box {
+  background: linear-gradient(135deg, var(--primary) 0%, #274d7a 100%);
+  border-radius: 16px; padding: 3rem; color: #fff; text-align: center;
+  margin: 2rem 0;
+}
+.final-box h2 { color: #fff; font-size: 1.8rem; margin-bottom: 1.2rem; }
+.final-box p { color: rgba(255,255,255,0.8); font-size: 1.05rem; max-width: 580px; margin: 0 auto; }
+.final-paw { font-size: 3rem; margin-bottom: 1rem; }
+
+/* ── FOOTER ── */
+footer {
+  background: var(--primary); color: rgba(255,255,255,0.5);
+  text-align: center; padding: 2rem;
+  font-size: 0.8rem; line-height: 1.8;
+}
+footer strong { color: rgba(255,255,255,0.8); }
+
+/* ── BACK TO TOP ── */
+#back-top {
+  position: fixed; bottom: 2rem; right: 2rem;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--accent); color: #fff; border: none;
+  font-size: 1.2rem; cursor: pointer; z-index: 100;
+  opacity: 0; transform: translateY(10px);
+  transition: all 0.3s; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 16px rgba(46,117,182,0.4);
+}
+#back-top.show { opacity: 1; transform: none; }
+
+/* ── INFO BOX ── */
+.info-box {
+  background: rgba(46,117,182,0.08); border-left: 4px solid var(--accent);
+  padding: 1rem 1.3rem; border-radius: 0 8px 8px 0;
+  font-size: 0.9rem; margin: 1rem 0;
+}
+.info-box strong { color: var(--primary); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: none; }
+  main { margin-left: 0; }
+  .ham-btn { display: flex; }
+  section { padding: 4rem 1.5rem 3rem; }
+  .hero { padding: 5rem 1.5rem 3rem; }
+  .noshow-grid { grid-template-columns: 1fr; }
+  .policy-grid { grid-template-columns: 1fr; }
+  .metrics-grid { grid-template-columns: 1fr; }
+  .flow { flex-direction: column; align-items: stretch; }
+  .flow-arrow { transform: rotate(90deg); align-self: center; }
+}
+@media (max-width: 600px) {
+  h2 { font-size: 1.6rem; }
+  .hero h1 { font-size: 2rem; }
+  .prejuizo-box .big { font-size: 2.2rem; }
+  .bubble { max-width: 90%; }
+  #back-top { right: 1rem; bottom: 1rem; }
+}
+</style>
+</head>
+<body>
+
+<div id="read-progress"></div>
+
+<!-- SIDEBAR -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="hospital">Hospital Veterinário<br>São Bernardo</div>
+    <div class="sigma">Sigma Assessoria · 2026</div>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#hero"><span class="nav-num">—</span>Início</a></li>
+    <li><a href="#sec-importa"><span class="nav-num">01</span>Por que isso importa</a></li>
+    <li><a href="#sec-tipos"><span class="nav-num">02</span>3 tipos de no-show</a></li>
+    <li><a href="#sec-quando"><span class="nav-num">03</span>Quando confirmar</a></li>
+    <li><a href="#sec-scripts"><span class="nav-num">04</span>Scripts</a></li>
+    <li><a href="#sec-politica"><span class="nav-num">05</span>Política de reagendamento</a></li>
+    <li><a href="#sec-espera"><span class="nav-num">06</span>Lista de espera</a></li>
+    <li><a href="#sec-erros"><span class="nav-num">07</span>Erros comuns</a></li>
+    <li><a href="#sec-indicadores"><span class="nav-num">08</span>Indicadores</a></li>
+    <li><a href="#sec-checklist"><span class="nav-num">09</span>Checklist diário</a></li>
+    <li><a href="#sec-final"><span class="nav-num">—</span>Mensagem final</a></li>
+  </ul>
+  <div class="sidebar-footer">Treinamento 2 de 8<br>Confirmação Ativa</div>
+</nav>
+
+<div class="overlay" id="overlay"></div>
+
+<button class="ham-btn" id="ham-btn" aria-label="Menu">
+  <span></span><span></span><span></span>
+</button>
+
+<main>
+
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <div class="hero-badge">🐾 Treinamento 2 · Sigma Assessoria</div>
+    <h1>Confirmação Ativa e<br><em>Redução de No-Show</em></h1>
+    <p>Como garantir que o agendamento vire atendimento — e parar de perder receita com buracos na agenda.</p>
+    <div class="trail-indicator">
+      <span class="trail-label">Trilha:</span>
+      <div class="trail-dot done"></div>
+      <div class="trail-dot current"></div>
+      <div class="trail-dot"></div>
+      <div class="trail-dot"></div>
+      <div class="trail-dot"></div>
+      <div class="trail-dot"></div>
+      <div class="trail-dot"></div>
+      <div class="trail-dot"></div>
+      <span style="font-size:0.75rem; color:rgba(255,255,255,0.45); margin-left:0.5rem;">2 de 8</span>
+    </div>
+  </section>
+
+  <!-- SEÇÃO 1 — POR QUE IMPORTA -->
+  <section id="sec-importa">
+    <span class="section-tag">Seção 01</span>
+    <h2>O buraco entre o agendamento e o atendimento</h2>
+    <p class="section-lead">O treinamento anterior ensinou a converter o lead em agendamento. Mas existe um buraco no fluxo — e é onde o dinheiro some.</p>
+
+    <div class="flow">
+      <div class="flow-step">
+        <div class="fs-icon">📲</div>
+        <div class="fs-label">Lead chega</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="fs-icon">💬</div>
+        <div class="fs-label">Recepção converte</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="fs-icon">📅</div>
+        <div class="fs-label">Agendamento marcado</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step mystery">
+        <div class="fs-icon">❓</div>
+        <div class="fs-label">???</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step" style="border-color:var(--success);">
+        <div class="fs-icon">🐾</div>
+        <div class="fs-label">Atendimento</div>
+      </div>
+    </div>
+
+    <p>Esse <strong>"???"</strong> é onde o dinheiro desaparece. Cada buraco na agenda do Dr. Maicon, Dr. Leonardo ou Dra. Ana é receita perdida sem chance de recuperação.</p>
+
+    <div class="prejuizo-box">
+      <h3>⚠ Cálculo de Prejuízo — No-Show</h3>
+      <div class="prejuizo-row">
+        <span class="lbl">Atendimentos por dia</span>
+        <span class="val">100</span>
+      </div>
+      <div class="prejuizo-row">
+        <span class="lbl">Taxa de no-show</span>
+        <span class="val">10% → 10 consultas</span>
+      </div>
+      <div class="prejuizo-row">
+        <span class="lbl">Ticket médio</span>
+        <span class="val">R$ 190</span>
+      </div>
+      <div class="prejuizo-row">
+        <span class="lbl">Perda por dia</span>
+        <span class="val">R$ 1.900</span>
+      </div>
+      <div class="prejuizo-total">
+        <div class="big">R$ 57.000</div>
+        <div class="sub">perdidos por mês — sem chance de recuperar</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEÇÃO 2 — 3 TIPOS -->
+  <section id="sec-tipos">
+    <span class="section-tag">Seção 02</span>
+    <h2>Os 3 tipos de no-show</h2>
+    <p class="section-lead">Entender o motivo é o primeiro passo para agir certo em cada caso.</p>
+
+    <div class="noshow-grid">
+      <div class="noshow-card red">
+        <div class="noshow-icon">🔴</div>
+        <h3>Esquecimento puro</h3>
+        <p>Tutor marcou, a vida aconteceu, simplesmente esqueceu. Não teve má vontade.</p>
+        <span class="noshow-solution">Solução: lembrete 48h antes</span>
+      </div>
+      <div class="noshow-card yellow">
+        <div class="noshow-icon">🟡</div>
+        <h3>Mudança de plano</h3>
+        <p>O pet melhorou aparentemente e o tutor achou que não precisava mais vir.</p>
+        <span class="noshow-solution">Solução: reforço preventivo no agendamento</span>
+      </div>
+      <div class="noshow-card green">
+        <div class="noshow-icon">🟢</div>
+        <h3>Desistência silenciosa</h3>
+        <p>Tutor teve dúvida, ficou inseguro ou encontrou outra opção — mas não avisou.</p>
+        <span class="noshow-solution">Solução: confirmação ativa que cria compromisso</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEÇÃO 3 — QUANDO CONFIRMAR -->
+  <section id="sec-quando">
+    <span class="section-tag">Seção 03</span>
+    <h2>Quando confirmar</h2>
+    <p class="section-lead">Cada momento tem um objetivo diferente. Não confundir o tom de cada contato.</p>
+
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-dot">48h<br>antes</div>
+        <div class="tl-body">
+          <div class="tl-time">Lembrete suave</div>
+          <h3>Plantar o lembrete, não pedir confirmação</h3>
+          <p class="tl-goal"><strong>Objetivo:</strong> o tutor lembrar que tem consulta amanhã.</p>
+          <p class="tl-goal"><strong>Tom:</strong> amigável, não invasivo. Sem pedir resposta.</p>
+          <span class="tl-canal">📱 WhatsApp</span>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot">24h<br>antes</div>
+        <div class="tl-body">
+          <div class="tl-time">Confirmação ativa</div>
+          <h3>Obter resposta: confirmação ou reagendamento</h3>
+          <p class="tl-goal"><strong>Objetivo:</strong> saber com certeza quem vem e quem não vem.</p>
+          <p class="tl-goal"><strong>Tom:</strong> direto, acolhedor. Se não responder em 4h → ligar.</p>
+          <span class="tl-canal">📱 WhatsApp + 📞 Ligação se sem resposta</span>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot">4h<br>antes</div>
+        <div class="tl-body">
+          <div class="tl-time">Último contato (se sem resposta)</div>
+          <h3>Último aviso antes do possível no-show</h3>
+          <p class="tl-goal"><strong>Objetivo:</strong> dar uma última chance de confirmar ou reagendar.</p>
+          <p class="tl-goal"><strong>Tom:</strong> prático, sem drama. Sem cobrar.</p>
+          <span class="tl-canal">📱 WhatsApp ou 📞 Ligação</span>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot" style="border-color:var(--warning);">No<br>horário</div>
+        <div class="tl-body" style="border-color:rgba(230,126,34,0.3);">
+          <div class="tl-time" style="color:var(--warning);">Se não aparecer</div>
+          <h3>Entender o que aconteceu + tentar reagendar</h3>
+          <p class="tl-goal"><strong>Objetivo:</strong> não perder o cliente. Salvar o agendamento.</p>
+          <p class="tl-goal"><strong>Tom:</strong> cuidadoso, sem julgamento. Demonstrar preocupação genuína.</p>
+          <span class="tl-canal">📱 WhatsApp</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEÇÃO 4 — SCRIPTS -->
+  <section id="sec-scripts">
+    <span class="section-tag">Seção 04</span>
+    <h2>Scripts de confirmação</h2>
+    <p class="section-lead">Cada script tem um momento específico. Não usar fora de contexto.</p>
+
+    <!-- Script A -->
+    <div class="script-block">
+      <div class="script-header">
+        <h3>Script A — Lembrete 48h</h3>
+        <span class="script-tag">WhatsApp · 48h antes</span>
+      </div>
+      <p class="script-momento">Momento: enviar 2 dias antes da consulta, no período da manhã.</p>
+      <div class="chat">
+        <div>
+          <div class="bubble-label right">Hospital São Bernardo</div>
+          <div class="bubble hospital">Oi [nome]! 👋 Passando pra lembrar que a [pet] tem consulta com o [Dr./Dra.] amanhã às [horário] aqui no São Bernardo. Qualquer dúvida, estou por aqui!</div>
+        </div>
+      </div>
+      <div class="why-box"><strong>Por que funciona:</strong> não pede ação, só lembra. Remove o esquecimento sem criar trabalho pro tutor.</div>
+    </div>
+
+    <!-- Script B -->
+    <div class="script-block">
+      <div class="script-header">
+        <h3>Script B — Confirmação 24h</h3>
+        <span class="script-tag">WhatsApp · 24h antes</span>
+      </div>
+      <p class="script-momento">Momento: enviar 1 dia antes da consulta. Aguardar resposta por até 4h.</p>
+      <div class="chat">
+        <div>
+          <div class="bubble-label right">Hospital São Bernardo</div>
+          <div class="bubble hospital">Oi [nome]! A [pet] tem consulta amanhã às [horário] com o [Dr./Dra.]. Vocês confirmam a presença? Se precisar reagendar, me avisa que a gente encaixa! 😊</div>
+        </div>
+      </div>
+      <div class="why-box"><strong>Por que funciona:</strong> pede ação simples e oferece saída fácil. Tutores que não viriam preferem reagendar a simplesmente sumir.</div>
+    </div>
+
+    <!-- Script C -->
+    <div class="script-block">
+      <div class="script-header">
+        <h3>Script C — Ligação 24h (sem resposta)</h3>
+        <span class="script-tag">Ligação · se não respondeu em 4h</span>
+      </div>
+      <p class="script-momento">Momento: quando o tutor não responde o WhatsApp em 4h após o Script B.</p>
+      <div class="chat">
+        <div>
+          <div class="bubble-label right">Hospital São Bernardo</div>
+          <div class="bubble hospital">Oi [nome], aqui é [seu nome] do Hospital São Bernardo. Liguei rapidinho pra confirmar a consulta da [pet] amanhã às [horário]. Tudo certo pra vocês?</div>
+        </div>
+      </div>
+      <div class="why-box"><strong>Por que funciona:</strong> ligação tem taxa de resposta muito maior que mensagem ignorada. Voz cria comprometimento.</div>
+    </div>
+
+    <!-- Script D -->
+    <div class="script-block">
+      <div class="script-header">
+        <h3>Script D — Último contato 4h antes</h3>
+        <span class="script-tag">WhatsApp · no dia, 4h antes</span>
+      </div>
+      <p class="script-momento">Momento: quando não conseguiu confirmação nem na mensagem nem na ligação do dia anterior.</p>
+      <div class="chat">
+        <div>
+          <div class="bubble-label right">Hospital São Bernardo</div>
+          <div class="bubble hospital">Oi [nome]! Tentamos te contatar ontem. A consulta da [pet] é hoje às [horário]. Conseguem vir? Se precisar de outro horário, me fala que verifico agora.</div>
+        </div>
+      </div>
+      <div class="why-box"><strong>Por que funciona:</strong> urgência sem pressão. Oferece solução imediata — o tutor não precisa resolver sozinho.</div>
+    </div>
+
+    <!-- Script E -->
+    <div class="script-block">
+      <div class="script-header">
+        <h3>Script E — Tutor não apareceu</h3>
+        <span class="script-tag">WhatsApp · após horário</span>
+      </div>
+      <p class="script-momento">Momento: quando o horário passou e o tutor não apareceu nem avisou.</p>
+      <div class="chat">
+        <div>
+          <div class="bubble-label right">Hospital São Bernardo</div>
+          <div class="bubble hospital">Oi [nome], aqui é [seu nome] do São Bernardo. Vimos que a [pet] tinha consulta hoje às [horário] e não conseguimos te encontrar. Aconteceu algo? Se quiser reagendar, estou aqui pra te ajudar. 🐾</div>
+        </div>
+      </div>
+      <div class="why-box"><strong>Por que funciona:</strong> demonstra cuidado genuíno, não cobrança. Abre porta pra reagendamento sem constrangimento.</div>
+    </div>
+
+    <!-- Script F -->
+    <div class="script-block">
+      <div class="script-header">
+        <h3>Script F — Reagendamento imediato</h3>
+        <span class="script-tag">WhatsApp ou ligação · sempre com opções</span>
+      </div>
+      <p class="script-momento">Momento: quando o tutor confirma que não pode vir ou após um no-show.</p>
+      <div class="chat">
+        <div>
+          <div class="bubble-label right">Hospital São Bernardo</div>
+          <div class="bubble hospital">Sem problema! Tenho horário disponível [hoje às X / amanhã às X / quinta às X]. Qual fica melhor pra vocês?</div>
+        </div>
+      </div>
+      <div class="why-box"><strong>Por que funciona:</strong> mantém o agendamento vivo. Ter 2-3 opções concretas fecha mais rápido do que deixar o tutor buscar horário.</div>
+    </div>
+  </section>
+
+  <!-- SEÇÃO 5 — POLÍTICA -->
+  <section id="sec-politica">
+    <span class="section-tag">Seção 05</span>
+    <h2>Política de reagendamento</h2>
+    <p class="section-lead">Regras claras evitam improvisação — e protegem a equipe de decisões difíceis na hora H.</p>
+
+    <h3 style="margin-top:1.5rem; margin-bottom:0.8rem;">Tolerância de atraso</h3>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Tempo de atraso</th>
+            <th>Ação</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Até 15 min</td>
+            <td>Atender normalmente</td>
+          </tr>
+          <tr>
+            <td class="td-warning">15 a 30 min</td>
+            <td>Verificar com o veterinário se consegue atender</td>
+          </tr>
+          <tr>
+            <td class="td-danger">Mais de 30 min</td>
+            <td>Reagendar (exceto emergências reais)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="policy-grid">
+      <div class="policy-card">
+        <h3>Quem autoriza exceção</h3>
+        <p>Letícia (coordenação). Nunca prometer horário extra sem consultar o profissional que vai atender.</p>
+        <div class="policy-note">⚠ Promessa sem autorização cria problema duplo: tutor que cobra e veterinário que não pode atender.</div>
+      </div>
+      <div class="policy-card">
+        <h3>Tutor que falta repetidamente (3+ vezes)</h3>
+        <p>Registrar histórico. Na próxima marcação dizer:<br><em>"Vou já separar seu horário. Pra garantir que não se perde, vou te confirmar na véspera, tudo bem?"</em></p>
+        <div class="policy-note">Se o padrão continuar: escalar pra coordenação (Letícia).</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEÇÃO 6 — LISTA DE ESPERA -->
+  <section id="sec-espera">
+    <span class="section-tag">Seção 06</span>
+    <h2>Quando alguém cancela, outro pode entrar</h2>
+    <p class="section-lead">Vaga aberta = oportunidade. A lista de espera transforma cancelamento em atendimento.</p>
+
+    <ul class="steps-list">
+      <li>
+        <div class="step-num">1</div>
+        <div class="step-text">Vaga abre por cancelamento ou no-show.</div>
+      </li>
+      <li>
+        <div class="step-num">2</div>
+        <div class="step-text">Consultar a etiqueta <strong>🟣 Lista de espera</strong> no WhatsApp Business — quem está esperando por aquela especialidade ou horário.</div>
+      </li>
+      <li>
+        <div class="step-num">3</div>
+        <div class="step-text">Enviar mensagem rápida pra quem está esperando, por ordem de entrada na lista.</div>
+      </li>
+    </ul>
+
+    <div class="script-block">
+      <div class="script-header">
+        <h3>Script — Aviso de vaga aberta</h3>
+        <span class="script-tag">WhatsApp · lista de espera</span>
+      </div>
+      <div class="chat">
+        <div>
+          <div class="bubble-label right">Hospital São Bernardo</div>
+          <div class="bubble hospital">Oi [nome]! Abrimos um horário hoje às [X] com o [Dr./Dra.]. Você tinha mencionado interesse — ainda faz sentido pra vocês? Horário é por ordem de resposta! 😊</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <strong>Como montar a lista de espera:</strong><br>
+      Criar etiqueta 🟣 "Lista de espera" no WhatsApp Business. Quando não tem horário disponível no momento → adicionar o tutor com preferência anotada (especialidade, período, urgência). Revisar a lista toda manhã no início do turno.
+    </div>
+  </section>
+
+  <!-- SEÇÃO 7 — ERROS -->
+  <section id="sec-erros">
+    <span class="section-tag">Seção 07</span>
+    <h2>Erros que geram no-show</h2>
+    <p class="section-lead">A maioria dos no-shows tem origem em falhas de processo, não de má vontade do tutor.</p>
+
+    <div class="erros-list">
+      <div class="erro-item">
+        <div class="erro-row bad">
+          <div class="erro-icon">❌</div>
+          <div class="erro-text"><strong>Confirmar só pelo sistema, sem contato humano</strong>Sistema manda notificação automática que é ignorada.</div>
+        </div>
+        <div class="erro-row good">
+          <div class="erro-icon">✅</div>
+          <div class="erro-text"><strong>Sistema é apoio, não substitui o contato da recepcionista</strong>Mensagem enviada por uma pessoa tem abertura e resposta muito maior.</div>
+        </div>
+      </div>
+      <div class="erro-item">
+        <div class="erro-row bad">
+          <div class="erro-icon">❌</div>
+          <div class="erro-text"><strong>Mandar só o lembrete de 48h e mais nada</strong>Acha que o trabalho está feito, mas não verificou a confirmação.</div>
+        </div>
+        <div class="erro-row good">
+          <div class="erro-icon">✅</div>
+          <div class="erro-text"><strong>Usar a sequência completa: 48h + 24h + 4h se necessário</strong>Cada etapa tem um propósito. Pular etapas aumenta o risco de no-show.</div>
+        </div>
+      </div>
+      <div class="erro-item">
+        <div class="erro-row bad">
+          <div class="erro-icon">❌</div>
+          <div class="erro-text"><strong>Reagendar sem oferecer horário imediato</strong>"Quando você puder, liga pra agendar" → o tutor nunca liga.</div>
+        </div>
+        <div class="erro-row good">
+          <div class="erro-icon">✅</div>
+          <div class="erro-text"><strong>Sempre ter 2–3 opções de horário na ponta da língua</strong>Quanto menos esforço pro tutor, maior a chance de fechar o reagendamento na hora.</div>
+        </div>
+      </div>
+      <div class="erro-item">
+        <div class="erro-row bad">
+          <div class="erro-icon">❌</div>
+          <div class="erro-text"><strong>Deixar vaga vazia sem acionar lista de espera</strong>Horário passa em branco sendo que alguém estava esperando.</div>
+        </div>
+        <div class="erro-row good">
+          <div class="erro-icon">✅</div>
+          <div class="erro-text"><strong>Vaga aberta = oportunidade. Acionar lista imediatamente</strong>A lista de espera existe justamente pra este momento.</div>
+        </div>
+      </div>
+      <div class="erro-item">
+        <div class="erro-row bad">
+          <div class="erro-icon">❌</div>
+          <div class="erro-text"><strong>Tratar no-show como situação normal e inevitável</strong>"É assim mesmo" impede que a equipe veja padrão e tome ação.</div>
+        </div>
+        <div class="erro-row good">
+          <div class="erro-icon">✅</div>
+          <div class="erro-text"><strong>Registrar, acompanhar e identificar padrões toda semana</strong>Padrões revelam causas. Causas identificadas viram processos. Processos reduzem no-show.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEÇÃO 8 — INDICADORES -->
+  <section id="sec-indicadores">
+    <span class="section-tag">Seção 08</span>
+    <h2>Indicadores para acompanhar</h2>
+    <p class="section-lead">O que não é medido não melhora. Estes 4 números dizem se o processo está funcionando.</p>
+
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="meta-label">Métrica principal</div>
+        <h3>Taxa de comparecimento</h3>
+        <div class="metric-badge">🎯 Meta: acima de 85%</div>
+        <p><strong>Como calcular:</strong> (comparecimentos ÷ agendamentos) × 100<br>
+        <strong>Frequência:</strong> medir toda semana, por especialidade.</p>
+      </div>
+      <div class="metric-card">
+        <div class="meta-label">Conversão de cancelamentos</div>
+        <h3>Taxa de reagendamento</h3>
+        <div class="metric-badge">🎯 Meta: acima de 70% dos cancelamentos</div>
+        <p>Cancelamento que vira reagendamento não é perda — é conversão salva. Acompanhar separado dos no-shows sem resposta.</p>
+      </div>
+      <div class="metric-card">
+        <div class="meta-label">Sinal de alerta</div>
+        <h3>Tempo de resposta à confirmação</h3>
+        <div class="metric-badge" style="background:rgba(230,126,34,0.1); color:var(--warning);">⚠ Alerta: mais de 4h sem resposta</div>
+        <p>Tutor que demora mais de 4h pra confirmar tem chance muito maior de não aparecer. Ação: ligar antes do prazo.</p>
+      </div>
+      <div class="metric-card">
+        <div class="meta-label">Causa-raiz</div>
+        <h3>Motivos de no-show</h3>
+        <div class="metric-badge" style="background:rgba(39,174,96,0.1); color:var(--success);">📋 Registrar sempre</div>
+        <p>Registrar o motivo: esquecimento / pet melhorou / preço / outro hospital / sem motivo.<br>
+        Padrões identificados = treinamento e processo direcionado.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEÇÃO 9 — CHECKLIST -->
+  <section id="sec-checklist">
+    <span class="section-tag">Seção 09</span>
+    <h2>Checklist diário</h2>
+    <p class="section-lead">Use todo turno. Estado salvo automaticamente no seu navegador.</p>
+
+    <div class="checklist-block" id="cl-manha">
+      <div class="checklist-title">🌅 Início do turno</div>
+      <div class="checklist-item" data-key="m1">
+        <input type="checkbox" id="m1"><label for="m1">Verificar agenda do dia e identificar consultas sem confirmação</label>
+      </div>
+      <div class="checklist-item" data-key="m2">
+        <input type="checkbox" id="m2"><label for="m2">Enviar lembretes 48h para agendamentos de depois de amanhã</label>
+      </div>
+      <div class="checklist-item" data-key="m3">
+        <input type="checkbox" id="m3"><label for="m3">Verificar lista de espera e horários abertos</label>
+      </div>
+    </div>
+
+    <div class="checklist-block" id="cl-dia">
+      <div class="checklist-title">☀️ Durante o dia</div>
+      <div class="checklist-item" data-key="d1">
+        <input type="checkbox" id="d1"><label for="d1">Enviar confirmações 24h para agenda de amanhã</label>
+      </div>
+      <div class="checklist-item" data-key="d2">
+        <input type="checkbox" id="d2"><label for="d2">Ligar para quem não respondeu confirmação em 4h</label>
+      </div>
+      <div class="checklist-item" data-key="d3">
+        <input type="checkbox" id="d3"><label for="d3">Acionar lista de espera quando vaga abrir</label>
+      </div>
+    </div>
+
+    <div class="checklist-block" id="cl-fim">
+      <div class="checklist-title">🌙 Fim do turno</div>
+      <div class="checklist-item" data-key="f1">
+        <input type="checkbox" id="f1"><label for="f1">Registrar no-shows do dia com motivo</label>
+      </div>
+      <div class="checklist-item" data-key="f2">
+        <input type="checkbox" id="f2"><label for="f2">Reagendar imediatamente quem não compareceu (tentar)</label>
+      </div>
+      <div class="checklist-item" data-key="f3">
+        <input type="checkbox" id="f3"><label for="f3">Atualizar etiquetas de confirmação no WhatsApp</label>
+      </div>
+      <div class="checklist-item" data-key="f4">
+        <input type="checkbox" id="f4"><label for="f4">Passar pendências de confirmação pro próximo turno</label>
+      </div>
+    </div>
+
+    <button class="reset-btn" id="reset-btn">Resetar checklist</button>
+  </section>
+
+  <!-- SEÇÃO 10 — MENSAGEM FINAL -->
+  <section id="sec-final" style="border-bottom:none;">
+    <div class="final-box">
+      <div class="final-paw">🐾</div>
+      <h2>Confirmar é demonstrar cuidado</h2>
+      <p>O hospital que confirma não está sendo chato. Está demonstrando que se importa com o pet. Cada mensagem de lembrete que você manda representa um pet que vai receber o atendimento que precisa — e uma agenda que vai funcionar como deve.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <strong>Hospital Veterinário São Bernardo</strong> · Treinamento 2 de 8 · Confirmação Ativa e Redução de No-Show<br>
+  Sigma Assessoria · Curitiba/PR · 2026
+</footer>
+
+<button id="back-top" aria-label="Voltar ao topo">↑</button>
+
+<script>
+// ── LEITURA PROGRESS ──
+const progressBar = document.getElementById('read-progress');
+window.addEventListener('scroll', () => {
+  const h = document.documentElement;
+  const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100;
+  progressBar.style.width = pct + '%';
+});
+
+// ── HAMBURGER ──
+const hamBtn = document.getElementById('ham-btn');
+const sidebar = document.getElementById('sidebar');
+const overlay = document.getElementById('overlay');
+function toggleMenu(open) {
+  sidebar.classList.toggle('open', open);
+  overlay.classList.toggle('open', open);
+  hamBtn.classList.toggle('open', open);
+}
+hamBtn.addEventListener('click', () => toggleMenu(!sidebar.classList.contains('open')));
+overlay.addEventListener('click', () => toggleMenu(false));
+sidebar.querySelectorAll('a').forEach(a => a.addEventListener('click', () => toggleMenu(false)));
+
+// ── ACTIVE NAV ──
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-links a');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(l => l.classList.remove('active'));
+      const link = document.querySelector('.nav-links a[href="#' + e.target.id + '"]');
+      if (link) link.classList.add('active');
+    }
+  });
+}, { threshold: 0.3 });
+sections.forEach(s => observer.observe(s));
+
+// ── SCROLL ANIMATIONS ──
+const animObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.08 });
+document.querySelectorAll('section:not(.hero)').forEach(s => animObs.observe(s));
+
+// ── BACK TO TOP ──
+const backTop = document.getElementById('back-top');
+window.addEventListener('scroll', () => {
+  backTop.classList.toggle('show', window.scrollY > 300);
+});
+backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+// ── CHECKLIST ──
+const CL_KEY = 'hvsb-t2-checklist';
+function loadChecklist() {
+  const saved = JSON.parse(localStorage.getItem(CL_KEY) || '{}');
+  document.querySelectorAll('.checklist-item').forEach(item => {
+    const key = item.dataset.key;
+    const cb = item.querySelector('input');
+    if (saved[key]) { cb.checked = true; item.classList.add('checked'); }
+    cb.addEventListener('change', () => {
+      item.classList.toggle('checked', cb.checked);
+      const data = JSON.parse(localStorage.getItem(CL_KEY) || '{}');
+      data[key] = cb.checked;
+      localStorage.setItem(CL_KEY, JSON.stringify(data));
+    });
+  });
+}
+document.getElementById('reset-btn').addEventListener('click', () => {
+  if (!confirm('Resetar todos os itens do checklist?')) return;
+  localStorage.removeItem(CL_KEY);
+  document.querySelectorAll('.checklist-item').forEach(item => {
+    item.querySelector('input').checked = false;
+    item.classList.remove('checked');
+  });
+});
+loadChecklist();
+</script>
+
+</body>
+</html>
